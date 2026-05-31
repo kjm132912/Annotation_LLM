@@ -1,4 +1,5 @@
-*.env
+API.env
+.env
 
 venv/
 __pycache__/

@@ -4,6 +4,7 @@ import numpy as np
 import torch
 
 from src import config
+from src.config import MEDSAM2_CONFIG, MEDSAM2_CHECKPOINT
 from src.data.dataloader import get_dataloader
 from src.models.sam_handler import SAMHandler
 from src.analysis.feature_extract import LesionFeatureExtractor
@@ -16,29 +17,39 @@ def run_pipeline() :
 
     # 1. 초기화 - 각 모듈 로드
     print("\n[1/6] 모듈 초기화")
-    sam = SAMHandler()
+    sam = SAMHandler(MEDSAM2_CONFIG, MEDSAM2_CHECKPOINT)
     extractor = LesionFeatureExtractor()
     evaluator = Evaluator()
     visualizer = Visualizer(output_dir = config.REPORT_DIR)
     llm_generator = ReportGenerator()
 
     # 2. 데이터 로드
-    print(f"\n[2/6] 데이터 로드 (경로 : {config.RAW_IMAGE_DIR})")
-    dataloader = get_dataloader(config.RAW_IMAGE_DIR, config.MASK_DIR, is_train = False)
+    print(f"\n[2/6] 이미지 및 마스크 로드")
     
-    # 첫 번째 배치에서 하나의 이미지(7번째)만 가져와서 테스트
-    images, gt_masks = next(iter(dataloader))
-    image_tensor = images[6]
-    gt_mask_tensor = gt_masks[6]
+    # 타겟 이미지
+    image_path = "D:/Project/Annotation_LLM/data/ISIC2018_Test_Input/ISIC_0012591.jpg"
+    mask_path = "D:/Project/Annotation_LLM/data/ISIC2018_Test_GroundTruth/ISIC_0012591_segmentation.png"
+
+    image_bgr = cv2.imread(image_path)
+    if image_bgr is None:
+        raise FileNotFoundError(f"원본 이미지를 찾을 수 없습니다. 경로를 확인하세요: {image_path}")
 
     # PyTorch(C, H, W) -> Numpy(H, W, C), 값 복원(0~255)
-    image_np = (image_tensor.permute(1, 2, 0).numpy() * 255).astype(np.uint8)
-    gt_mask_np = gt_mask_tensor.squeeze().numpy() # (1, H, W) -> (H, W)
-    gt_mask_np = (gt_mask_np * 255).astype(np.uint8)
+    image_np = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+    gt_mask_np = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
+    if gt_mask_np is None:
+        raise FileNotFoundError(f"마스크 이미지를 찾을 수 없습니다. 경로를 확인하세요: {mask_path}")
+    
+    # 데이터셋 특성에 따라 마스크가 0과 1로만 되어 있다면, 시각화 및 평가를 위해 255 스케일로 복원합니다.
+    if gt_mask_np.max() == 1:
+        gt_mask_np = (gt_mask_np * 255).astype(np.uint8)
+    else:
+        gt_mask_np = gt_mask_np.astype(np.uint8)
 
     # 3. SAM 모델 추론, 마스크 생성
     print("\n[3/6] 병변 영역 분할 중")
-    pred_mask = sam.generate_mask(image_np)
+    pred_mask, confidence_score = sam.generate_mask(image_np)
+    print(f"-> 추출 완료, 비전 모델 예측 신뢰도: {confidence_score:.4f}")
 
     # 4. 특징 추출, 성능 평가
     print("\n[4/6] 마스크에서 특징 추출 및 성능 평가")

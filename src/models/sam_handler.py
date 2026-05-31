@@ -1,24 +1,19 @@
 import torch
 import numpy as np
-from segment_anything import sam_model_registry, SamPredictor
+from sam2.build_sam import build_sam2
+from sam2.sam2_image_predictor import SAM2ImagePredictor
 from src import config
 
 class SAMHandler :
     
-    def __init__(self) :
+    def __init__(self, config_path, checkpoint_path) :
         # 1. 디바이스 설정
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         print(f"SAM 모델 초기화 : {self.device}")
 
         # 2. SAM 모델 로드
-        try :
-            self.sam = sam_model_registry[config.SAM_MODEL_TYPE](checkpoint = config.SAM_CHECKPOINT)
-            self.sam.to(device = self.device)
-        except Exception as e :
-            raise RuntimeError(f"SAM 가중치 로드 실패, 파일 경로를 확인하세요 : {config.SAM_CHECKPOINT}\n에러 : {e}")
-
-        # 3. Predictor 초기화
-        self.predictor = SamPredictor(self.sam)
+        self.model = build_sam2(config_path, checkpoint_path, device = self.device)
+        self.predictor = SAM2ImagePredictor(self.model)
 
     def generate_mask(self, image_np, point_coords = None, point_labels = None, box = None) :
         # 1. 이미지 세팅 - SAM 내부적으로 이미지 특징 추출
@@ -39,5 +34,9 @@ class SAMHandler :
 
         # 마스크 변환, (1, H, W) -> (H, W) 형태의 정수(0, 1)로
         final_mask = masks[0].astype(np.uint8)
+        confidence_score = scores[0].item()
 
-        return final_mask
+        if final_mask.max() == 1:
+            final_mask = final_mask * 255
+
+        return final_mask, confidence_score

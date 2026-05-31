@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(dotenv_path="API.env")
 
 # 1. 데이터, 결과물 경로 설정
 BASE_DIR = "D:/Project/Annotation_LLM"
@@ -23,7 +23,13 @@ SAM_IMAGE_SIZE = 1024
 SAM_MODEL_TYPE = "vit_h" 
 SAM_CHECKPOINT = "D:/Project/Annotation_LLM/checkpoints/sam_vit_h_4b8939.pth"
 
+MEDSAM2_CHECKPOINT = "D:/Project/Annotation_LLM/checkpoints/sam2.1_hiera_large.pt"
+MEDSAM2_CONFIG = "D:/Project/Annotation_LLM/segment-anything-2/sam2/configs/sam2.1/sam2.1_hiera_l.yaml"
+
 # 4. LLM 설정
 # LLM 모델명, API 키 
 LLM_MODEL_NAME = "gemini-2.5-flash" 
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "AIzaSyD-aZLmIjua1WnbpwJkLvhkKTmQXx2_EBY")
+
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
+if GOOGLE_API_KEY is None:
+    print("API.env 파일에서 GOOGLE_API_KEY를 찾을 수 없습니다. 경로를 확인하세요.")
