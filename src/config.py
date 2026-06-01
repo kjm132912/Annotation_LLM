@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv(dotenv_path="API.env")
+load_dotenv(dotenv_path = "API.env")
 
 # 1. 데이터, 결과물 경로 설정
 BASE_DIR = "D:/Project/Annotation_LLM"
@@ -19,7 +19,7 @@ BATCH_SIZE = 16
 SAM_IMAGE_SIZE = 1024 
 
 # 3. 비전 모델 설정
-# SAM 가중치 파일 경로, SAM 모델 타입 설정 (vit_b, vit_l, vit_h 중 택1)
+# SAM 가중치 파일 경로, SAM 모델 타입 설정
 SAM_MODEL_TYPE = "vit_h" 
 SAM_CHECKPOINT = "D:/Project/Annotation_LLM/checkpoints/sam_vit_h_4b8939.pth"
 

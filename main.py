@@ -27,8 +27,8 @@ def run_pipeline() :
     print(f"\n[2/6] 이미지 및 마스크 로드")
     
     # 타겟 이미지
-    image_path = "D:/Project/Annotation_LLM/data/ISIC2018_Test_Input/ISIC_0012591.jpg"
-    mask_path = "D:/Project/Annotation_LLM/data/ISIC2018_Test_GroundTruth/ISIC_0012591_segmentation.png"
+    image_path = "D:/Project/Annotation_LLM/data/ISIC2018_Test_Input/ISIC_0012563.jpg"
+    mask_path = "D:/Project/Annotation_LLM/data/ISIC2018_Test_GroundTruth/ISIC_0012563_segmentation.png"
 
     image_bgr = cv2.imread(image_path)
     if image_bgr is None:
@@ -53,7 +53,7 @@ def run_pipeline() :
 
     # 4. 특징 추출, 성능 평가
     print("\n[4/6] 마스크에서 특징 추출 및 성능 평가")
-    features = extractor.extract_features(pred_mask)
+    features = extractor.extract_features(pred_mask, confidence_score)
     scores = evaluator.evaluate_mask(gt_mask = gt_mask_np, pred_mask = pred_mask)
     
     print(f" - 추출 특징 : {features}")
